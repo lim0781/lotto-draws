@@ -1,0 +1,49 @@
+name: 당첨번호 추가
+
+on:
+  workflow_dispatch:
+    inputs:
+      numbers:
+        description: "당첨번호 6개 (띄어쓰기로 구분, 예: 3 7 8 18 20 23)"
+        required: true
+      bonus:
+        description: "보너스 번호"
+        required: true
+      prize:
+        description: "1등 1게임당 당첨금 (원, 쉼표 넣어도 됨. 1등이 없으면 0)"
+        required: true
+      winners:
+        description: "1등 당첨 게임 수 (1등이 없으면 0)"
+        required: true
+      round:
+        description: "회차 (비워 두면 다음 회차. 최근 회차를 고칠 때만 적기)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: draws
+  cancel-in-progress: false
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 입력 확인하고 저장
+        env:
+          IN_NUMBERS: ${{ inputs.numbers }}
+          IN_BONUS: ${{ inputs.bonus }}
+          IN_PRIZE: ${{ inputs.prize }}
+          IN_WINNERS: ${{ inputs.winners }}
+          IN_ROUND: ${{ inputs.round }}
+        run: python3 scripts/add_draw.py
+      - name: 올리기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add draws.csv
+          if git diff --cached --quiet; then echo "바뀐 내용이 없어요."; exit 0; fi
+          git commit -m "update draws (phone)"
+          git push
